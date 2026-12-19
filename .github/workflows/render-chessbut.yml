@@ -1,6 +1,7 @@
 name: Render ChessBut Video
 
 on:
+  push:
   workflow_dispatch:
     inputs:
       mode:
@@ -63,6 +64,6 @@ jobs:
       - name: Upload rendered MP4 & check frames
         uses: actions/upload-artifact@v4
         with:
-          name: chessbut-doctor-dooms-army-${{ inputs.mode }}
+          name: chessbut-doctor-dooms-army-${{ inputs.mode || 'full' }}
           path: out/
           retention-days: 14
