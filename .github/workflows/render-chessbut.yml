@@ -1,0 +1,68 @@
+name: Render ChessBut Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Render mode (full = 16:08 MP4, intro = quick 22s 3D intro test)"
+        required: true
+        default: "full"
+        type: choice
+        options:
+          - full
+          - intro
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install system dependencies for Chrome & Remotion
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg unzip libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrandr2 libgbm1 libasound2t64 || \
+          sudo apt-get install -y -qq ffmpeg unzip libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+            libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
+            libxrandr2 libgbm1 libasound2
+
+      - name: Unpack split kit
+        run: |
+          mkdir -p work/pack
+          cat pack.zip.0* > work/pack.zip
+          unzip -q -o work/pack.zip -d work/pack
+          rm -f work/pack.zip
+
+      - name: Install Remotion engine
+        working-directory: work/pack/engine
+        run: npm install --no-audit --no-fund --loglevel=error
+
+      - name: Render video
+        run: |
+          mkdir -p out/check
+          export CHESSBUT_OUT="$PWD/out/Chess But Doctor Dooms Army.mp4"
+          export CHESSBUT_CHECK="$PWD/out/check"
+          export CHESSBUT_GL=swangle
+          if [ "${{ inputs.mode }}" = "intro" ]; then
+            node work/pack/engine/render.mjs work/pack/video --intro-final
+            cp work/pack/video/intro-final.mp4 "out/Chess But Doctor Dooms Army INTRO.mp4"
+          else
+            node work/pack/engine/render.mjs work/pack/video
+          fi
+
+      - name: Upload rendered MP4 & check frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: chessbut-doctor-dooms-army-${{ inputs.mode }}
+          path: out/
+          retention-days: 14
